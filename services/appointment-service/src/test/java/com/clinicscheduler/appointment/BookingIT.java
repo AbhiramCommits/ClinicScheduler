@@ -81,10 +81,9 @@ class BookingIT {
     void setUp() throws Exception {
         jdbc.execute("DELETE FROM appointments");
         PROVIDER.resetAll();
-        PROVIDER.stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlPathMatching("/api/availability/\\d+/reserve"))
-                .willReturn(aResponse().withStatus(200)
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("{\"id\":1,\"status\":\"BOOKED\"}")));
+        for (int slotId : new int[] {101, 202, 303, 606}) {
+            stubReserve(slotId, "2030-03-0" + slotId / 100);
+        }
         PROVIDER.stubFor(com.github.tomakehurst.wiremock.client.WireMock.post(urlPathMatching("/api/availability/\\d+/release"))
                 .willReturn(aResponse().withStatus(200)
                         .withHeader("Content-Type", "application/json")
@@ -111,6 +110,21 @@ class BookingIT {
                 .andExpect(jsonPath("$.patientId").value("patient-1"));
 
         PROVIDER.verify(postRequestedFor(urlEqualTo("/api/availability/101/reserve")));
+    }
+
+    @Test
+    void bookingWithAnotherTimeThanTheSlotsIs400AndReleasesTheSlot() throws Exception {
+        mockMvc.perform(post("/api/appointments")
+                        .header("Authorization", "Bearer " + patientToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"patientId":"patient-1","patientName":"Pat Patient","providerId":7,
+                                 "slotId":101,"startTime":"2031-01-01T03:00:00","endTime":"2031-01-01T09:00:00"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_BOOKING"));
+
+        PROVIDER.verify(1, postRequestedFor(urlEqualTo("/api/availability/101/release")));
     }
 
     @Test
@@ -237,6 +251,17 @@ class BookingIT {
                         .param("patientId", "patient-other")
                         .header("Authorization", "Bearer " + patientToken))
                 .andExpect(status().isForbidden());
+    }
+
+    private static void stubReserve(int slotId, String date) {
+        PROVIDER.stubFor(com.github.tomakehurst.wiremock.client.WireMock
+                .post(urlEqualTo("/api/availability/" + slotId + "/reserve"))
+                .willReturn(aResponse().withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id":%d,"providerId":7,"status":"BOOKED",
+                                 "startTime":"%sT09:00:00","endTime":"%sT09:30:00"}
+                                """.formatted(slotId, date, date))));
     }
 
     private String login(String email, String password) throws Exception {

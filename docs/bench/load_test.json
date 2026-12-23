@@ -1,0 +1,90 @@
+{
+  "timestamp_utc": "2026-12-23T12:37:38+00:00",
+  "database": {
+    "double_booked_slots": 0,
+    "new_appointments": 1196,
+    "newly_reserved_slots": 1196,
+    "bookings_confirmed_to_users": 1196
+  },
+  "k6_thresholds_passed": true,
+  "k6": {
+    "book_ms{scenario:mixed}": {
+      "min": 3.467,
+      "med": 6.8975,
+      "p(95)": 10.89505,
+      "p(99)": 14.450959999999997,
+      "max": 25.371
+    },
+    "bookings_other": {
+      "count": 0,
+      "rate": 0
+    },
+    "book_ms{scenario:same_slot}": {
+      "max": 1174.273,
+      "min": 30.445,
+      "med": 129.535,
+      "p(95)": 1131.5815499999999,
+      "p(99)": 1162.4197
+    },
+    "unexpected_errors": {
+      "passes": 0,
+      "fails": 7991,
+      "rate": 0
+    },
+    "book_ms": {
+      "max": 1174.273,
+      "min": 3.467,
+      "med": 79.004,
+      "p(95)": 1123.9707,
+      "p(99)": 1157.57617
+    },
+    "bookings_other{scenario:mixed}": {
+      "rate": 0,
+      "count": 0
+    },
+    "bookings_other{scenario:same_slot}": {
+      "count": 0,
+      "rate": 0
+    },
+    "checks": {
+      "rate": 1,
+      "passes": 2000,
+      "fails": 0
+    },
+    "bookings_ok{scenario:mixed}": {
+      "count": 1186,
+      "rate": 10.21644714815243
+    },
+    "search_ms": {
+      "min": 2.844,
+      "med": 4.72,
+      "p(95)": 6.593,
+      "p(99)": 25.819,
+      "max": 77.98
+    },
+    "bookings_conflict": {
+      "count": 1994,
+      "rate": 17.17672480051935
+    },
+    "bookings_ok": {
+      "count": 1196,
+      "rate": 10.302589198305487
+    },
+    "http_reqs": {
+      "rate": 68.85334068733758,
+      "count": 7993
+    },
+    "bookings_conflict{scenario:same_slot}": {
+      "count": 1990,
+      "rate": 17.142267980458126
+    },
+    "bookings_ok{scenario:same_slot}": {
+      "count": 10,
+      "rate": 0.0861420501530559
+    },
+    "bookings_conflict{scenario:mixed}": {
+      "count": 4,
+      "rate": 0.03445682006122236
+    }
+  }
+}

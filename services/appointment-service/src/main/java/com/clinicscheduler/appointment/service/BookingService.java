@@ -3,6 +3,7 @@ package com.clinicscheduler.appointment.service;
 import com.clinicscheduler.appointment.api.dto.AppointmentResponse;
 import com.clinicscheduler.appointment.api.dto.BookingRequest;
 import com.clinicscheduler.appointment.client.ProviderClient;
+import com.clinicscheduler.appointment.client.ReservedSlot;
 import com.clinicscheduler.appointment.client.SlotTakenException;
 import com.clinicscheduler.appointment.domain.Appointment;
 import com.clinicscheduler.appointment.domain.AppointmentStatus;
@@ -37,8 +38,10 @@ public class BookingService {
     /**
      * Reserve-then-insert-then-compensate:
      * 1. ask provider-service to flip OPEN -> BOOKED,
-     * 2. insert the appointment row, relying on uk_slot_active as the database authority,
-     * 3. if the insert violates a unique key, release the reservation and return a conflict.
+     * 2. check that the request names the reserved slot's own provider and time, because
+     *    uk_patient_start only protects the patient if the stored start time is the real one,
+     * 3. insert the appointment row, relying on uk_slot_active as the database authority,
+     * 4. if the check or the insert fails, release the reservation and return the error.
      */
     @Transactional
     public AppointmentResponse book(BookingRequest request, AuthUser user) {
@@ -47,10 +50,17 @@ public class BookingService {
             throw new InvalidBookingException("endTime must be after startTime");
         }
 
+        ReservedSlot slot;
         try {
-            providerClient.reserve(request.slotId());
+            slot = providerClient.reserve(request.slotId());
         } catch (SlotTakenException ex) {
             throw new DoubleBookingException();
+        }
+        if (!request.providerId().equals(slot.providerId())
+                || !request.startTime().equals(slot.startTime())
+                || !request.endTime().equals(slot.endTime())) {
+            releaseQuietly(request.slotId());
+            throw new InvalidBookingException("providerId, startTime and endTime must match the slot");
         }
 
         try {

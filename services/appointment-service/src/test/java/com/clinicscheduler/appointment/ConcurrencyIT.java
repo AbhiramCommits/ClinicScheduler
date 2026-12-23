@@ -84,7 +84,11 @@ class ConcurrencyIT {
         jdbc.execute("DELETE FROM appointments");
         PROVIDER.resetAll();
         PROVIDER.stubFor(post(urlPathMatching("/api/availability/\\d+/reserve"))
-                .willReturn(aResponse().withStatus(200)));
+                .willReturn(aResponse().withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"providerId":7,"startTime":"%s:00","endTime":"%s:00"}
+                                """.formatted(START, START.plusMinutes(30)))));
         PROVIDER.stubFor(post(urlPathMatching("/api/availability/\\d+/release"))
                 .willReturn(aResponse().withStatus(200)));
     }
