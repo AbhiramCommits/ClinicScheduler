@@ -180,6 +180,13 @@ middle of a booking.
 
 ## What I learned
 
-- TODO
-- TODO
-- TODO
+- **The database should have the last word.** Optimistic locking settles most booking races, but the unique keys are what guarantee
+  the rule. In 3,190 attempts under load, no slot was booked twice.
+- **Preventing a race is not enough if the request can lie.** A booking could name a different time or provider than its slot,
+  which got around the rule against overlapping appointments. I now check the request against the reserved slot.
+- **An index is worth what the query needs.** One index made browsing open slots about 146 times faster. The other barely
+  mattered, because the filtered query was already fast with 200 providers.
+- **Tail latency needs more than one run.** The same-slot p95 was 330 ms in one run and 1,132 ms in another, so I treat it as a
+  rough figure.
+- **Splitting services has a cost.** If one service dies between reserving and booking, the slot stays taken. I would add a
+  reservation timeout next.
