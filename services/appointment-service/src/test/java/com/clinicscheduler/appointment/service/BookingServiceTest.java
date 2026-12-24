@@ -3,6 +3,7 @@ package com.clinicscheduler.appointment.service;
 import com.clinicscheduler.appointment.api.dto.AppointmentResponse;
 import com.clinicscheduler.appointment.api.dto.BookingRequest;
 import com.clinicscheduler.appointment.client.ProviderClient;
+import com.clinicscheduler.appointment.client.ReservedSlot;
 import com.clinicscheduler.appointment.client.SlotTakenException;
 import com.clinicscheduler.appointment.domain.Appointment;
 import com.clinicscheduler.appointment.domain.AppointmentStatus;
@@ -12,6 +13,7 @@ import com.clinicscheduler.appointment.error.InvalidBookingException;
 import com.clinicscheduler.appointment.error.ResourceNotFoundException;
 import com.clinicscheduler.appointment.repo.AppointmentRepository;
 import com.clinicscheduler.appointment.security.AuthUser;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -28,7 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -49,6 +53,12 @@ class BookingServiceTest {
 
     @InjectMocks
     private BookingService service;
+
+    @BeforeEach
+    void theSlotExists() {
+        lenient().when(providerClient.reserve(101L))
+                .thenReturn(new ReservedSlot(7L, START, START.plusMinutes(30)));
+    }
 
     private BookingRequest request(String patientId) {
         return new BookingRequest(patientId, "Pat Patient", 7L, 101L, START, START.plusMinutes(30));
@@ -98,6 +108,21 @@ class BookingServiceTest {
 
         assertThatThrownBy(() -> service.book(request("patient-1"), PATIENT_ONE))
                 .isInstanceOf(DoubleBookingException.class);
+    }
+
+    @Test
+    void aRequestThatDoesNotMatchTheSlotIsRejectedAndTheSlotReleased() {
+        BookingRequest wrongTime = new BookingRequest("patient-1", "Pat", 7L, 101L,
+                START.plusDays(1), START.plusDays(1).plusMinutes(30));
+        BookingRequest wrongEnd = new BookingRequest("patient-1", "Pat", 7L, 101L, START, START.plusHours(6));
+        BookingRequest wrongProvider =
+                new BookingRequest("patient-1", "Pat", 8L, 101L, START, START.plusMinutes(30));
+
+        for (BookingRequest bad : List.of(wrongTime, wrongEnd, wrongProvider)) {
+            assertThatThrownBy(() -> service.book(bad, PATIENT_ONE)).isInstanceOf(InvalidBookingException.class);
+        }
+        verify(providerClient, times(3)).release(101L);
+        verify(appointmentRepository, never()).saveAndFlush(any());
     }
 
     @Test

@@ -26,9 +26,10 @@ public class ProviderClient {
         this.restClient = providerRestClient;
     }
 
-    public void reserve(Long slotId) {
+    public ReservedSlot reserve(Long slotId) {
+        ReservedSlot slot;
         try {
-            restClient.post()
+            slot = restClient.post()
                     .uri("/api/availability/{slotId}/reserve", slotId)
                     .headers(headers -> {
                         String authorization = currentAuthorization();
@@ -37,13 +38,17 @@ public class ProviderClient {
                         }
                     })
                     .retrieve()
-                    .toBodilessEntity();
+                    .body(ReservedSlot.class);
         } catch (HttpClientErrorException.Conflict ex) {
             throw new SlotTakenException(slotId);
         } catch (RestClientException ex) {
             log.error("provider-service reserve failed for slot {}", slotId, ex);
             throw new ProviderUnavailableException("provider-service reserve failed", ex);
         }
+        if (slot == null) {
+            throw new ProviderUnavailableException("provider-service reserve returned no slot", null);
+        }
+        return slot;
     }
 
     public void release(Long slotId) {
